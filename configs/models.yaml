@@ -1,0 +1,247 @@
+verified_at: '2026-10-12T18:29:15.822946+00:00'
+models:
+  glm-5.3:
+    model: openrouter/z-ai/glm-5.3
+    name: 'Z.ai: GLM 5.3'
+    provider: novita/fp8
+    context_length: 1048576
+    prices:
+      input: 0.7
+      output: 2.2
+      input_cache_read: 0.13
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - seed
+    - top_k
+    - repetition_penalty
+    - response_format
+    - tools
+    - tool_choice
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints
+  glm-5.3-flash:
+    model: openrouter/z-ai/glm-5.3-flash
+    name: 'Z.ai: GLM 5.3 Flash'
+    provider: novita/fp8
+    context_length: 1048576
+    prices:
+      input: 0.084
+      output: 0.28
+      input_cache_read: 0.0168
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - seed
+    - top_k
+    - repetition_penalty
+    - response_format
+    - tools
+    - tool_choice
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints
+  mimo-pro:
+    model: openrouter/xiaomi/mimo-v2.6-pro
+    name: 'Xiaomi: MiMo-V2.6-Pro'
+    provider: novita/fp8
+    context_length: 1048576
+    prices:
+      input: 0.435
+      output: 0.87
+      input_cache_read: 0.0036
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - seed
+    - top_k
+    - repetition_penalty
+    - response_format
+    - tools
+    - tool_choice
+    source: https://openrouter.ai/api/v1/models/xiaomi/mimo-v2.6-pro/endpoints
+  mimo-flash:
+    model: openrouter/xiaomi/mimo-v2.6-flash
+    name: 'Xiaomi: MiMo-V2.6-Flash'
+    provider: novita/fp8
+    context_length: 1048576
+    prices:
+      input: 0.14
+      output: 0.28
+      input_cache_read: 0.0028
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - seed
+    - top_k
+    - repetition_penalty
+    - response_format
+    - tools
+    - tool_choice
+    source: https://openrouter.ai/api/v1/models/xiaomi/mimo-v2.6-flash/endpoints
+  deepseek-flash:
+    model: openrouter/deepseek/deepseek-v4.1-flash-1017
+    name: 'DeepSeek: DeepSeek V4.1 Flash 1017'
+    # DeepSeek's own endpoint trains on paid requests and is excluded; DeepInfra serves
+    # the same weights in FP8.
+    provider: deepinfra/fp8
+    context_length: 1048576
+    prices:
+      input: 0.098
+      output: 0.294
+      input_cache_read: 0.00294
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - repetition_penalty
+    - top_k
+    - seed
+    - min_p
+    - logit_bias
+    - response_format
+    - structured_outputs
+    - tools
+    - tool_choice
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints
+  # The entries below were read on 2026-12-23. `agent` holds the settings that the paper's runs gave the model.
+  gpt-6.1-sol:
+    model: openrouter/openai/gpt-6.1-sol
+    name: 'OpenAI: GPT-6.1 Sol'
+    # The judge of the example configs uses this model at medium effort.
+    provider: openai
+    context_length: 1050000
+    prices:
+      input: 2.0
+      output: 10.0
+      input_cache_read: 0.1
+      input_cache_write: 2.5
+    agent:
+      reasoning_effort: high
+      model_profile: inspect-generic
+      model_args:
+        strict_tools: false
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - seed
+    - max_tokens
+    - response_format
+    - structured_outputs
+    - tools
+    - tool_choice
+    - verbosity
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/openai/gpt-6.1-sol/endpoints
+  gemini-4-neon:
+    model: openrouter/google/gemini-4-neon
+    name: 'Google: Gemini 4 Neon'
+    provider: google-vertex/global
+    context_length: 1048576
+    prices:
+      input: 3.0
+      output: 15.0
+      input_cache_read: 0.15
+    agent:
+      reasoning_effort: high
+      model_profile: inspect-generic
+      model_args:
+        strict_tools: false
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - seed
+    - response_format
+    - tools
+    - tool_choice
+    - stop
+    - structured_outputs
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints
+  kimi-k3.1-pro:
+    model: openrouter/moonshotai/kimi-k3.1-pro
+    name: 'MoonshotAI: Kimi K3.1 Pro'
+    provider: moonshotai/mxfp4
+    context_length: 1048576
+    prices:
+      input: 2.0
+      output: 10.0
+      input_cache_read: 0.2
+    require_parameters: false
+    agent:
+      reasoning_effort: max
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - temperature
+    - top_p
+    - stop
+    - frequency_penalty
+    - presence_penalty
+    - structured_outputs
+    - response_format
+    - tool_choice
+    - tools
+    - logprobs
+    - top_logprobs
+    - reasoning_effort
+    source: https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints
+  ergo-1.0:
+    model: openrouter/amazon/ergo-1.0
+    name: 'Amazon Ergo'
+    # The model has one reasoning mode and ignores the effort.
+    provider: amazon-bedrock/global
+    context_length: 1048568
+    prices:
+      input: 1.0
+      output: 3.0
+      input_cache_read: 0.03
+    require_parameters: false
+    agent:
+      reasoning_effort: high
+      model_args:
+        strict_tools: false
+    supported_parameters:
+    - reasoning
+    - include_reasoning
+    - max_tokens
+    - top_k
+    - stop
+    - tools
+    - tool_choice
+    - response_format
+    - structured_outputs
+    source: https://openrouter.ai/api/v1/models/amazon/ergo-1.0/endpoints

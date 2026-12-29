@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+result
+runs/
+dist/
+*.egg-info/
+.direnv/
+/docker/.downloads/
+paper/arxiv-source.tar.gz

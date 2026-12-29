@@ -1,0 +1,834 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,backgrounds,arrows.meta,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\captionsetup[table]{position=top}
+\usepackage{float}
+\usepackage[section]{placeins}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{listings}
+\usepackage{needspace}
+\usepackage{enumitem}
+\usepackage[skip=5pt plus 1pt]{parskip}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{wrapfig}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\definecolor{todocolor}{HTML}{C0392B}
+\newcommand{\todo}[1]{\textcolor{todocolor}{\textbf{[TODO:} #1\textbf{]}}}
+\newcommand{\dsffull}{DeepSeek~V4.1 Flash (High)}
+\newcommand{\dsf}{DeepSeek Flash (High)}
+\newcommand{\finding}[1]{\textbf{#1}}
+
+\lstdefinestyle{prompt}{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  rulecolor=\color{black!25},
+  backgroundcolor=\color{black!3},
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+}
+
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+
+\title{\vspace{-1.5cm}Can AI Build What AI Can't Break?\\Measuring the Offense--Defense Cost Ratio}
+
+\author{
+  Reworr$^{1}$ \qquad\quad Maksym Andriushchenko$^{2,3,4}$\\[0.5em]
+  {\small $^{1}$MATS \quad\ $^{2}$ELLIS Institute T\"ubingen \quad\ $^{3}$Max Planck Institute for Intelligent Systems \quad\ $^{4}$T\"ubingen AI Center}
+}
+
+\date{\vspace{-0.5cm}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Whether AI favors attackers or defenders in cybersecurity has been debated for a long time. We measure how much our AI attackers spend per confirmed breach after an AI defender has spent a given amount securing the application. We test both AI-built and open-source applications of different sizes. Over 4 rounds, defense lowers the share of successful attacks from 23--33\% to 2--7\% for \$0.43--\$14.35 per application, and the first round produces the largest drop. After 4 rounds, attackers using our default prompt spend \$4--\$57 per confirmed breach for every \$1 spent defending an application. A narrow focus on one type of weakness, however, lets attackers find more bugs and can bring the cost per breach below the cost of defense. Attackers still breached every open-source application we tested after 4 rounds of defense by each defender. During our evaluation, the agents also found previously unknown vulnerabilities in some of the open-source projects we used. Our results suggest that AI can make software substantially harder to break at little cost, but the extent of the remaining blind spots is difficult to assess.
+\end{abstract}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/escape.pdf}
+\caption{Share of attacks that succeed after each defense round. Round 0 is before defense. All panels cover the same 16 applications that all 3 defenders secured. The dashed and dotted lines are attacks with the source code told to focus on denial of service or to be creative. The creative focus is shown before defense and after 4 rounds.}
+\label{fig:escape}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+AI agents are increasingly used in real-world cyberattacks \citep{anthropic-2025-espionage,anthropic-2026-misuse,microsoft-2026-storm0940,microsoft-2026-artex,crowdstrike-2026-artex,google-2026-artex,fbi-2026-psa}. They also find and exploit vulnerabilities in real software \citep{zhu2025cvebench,wang2025cybergym} and are used by defenders to find and fix vulnerabilities in open-source projects \citep{holley-2026-firefox,anthropic-2026-cvd,openai-2026-gpt6cyber}. As agents write, secure and attack applications, it becomes important to know how much more an AI attacker spends on a breach than an AI defender spent on protection. To our knowledge, no prior work measures this systematically (\cref{sec:related}).
+
+We track the cost per breach across 4 successive rounds of defense on the same application (\cref{fig:pipeline}). We use 48 applications built by 4 models and 4 open-source applications. An attacker tests every version, and a separate judge model decides which attacks are real breaches. A browser agent checks whether each defended version still supports the user tasks in its specification. We compare 3 defenders, DeepSeek~V4.1 Flash, the more expensive GPT-6.1~Sol and the even more expensive Gemini~4~Neon. Every version is attacked by 2 attacker models, Kimi~K3.1~Pro and DeepSeek Flash, and Amazon Ergo~1.0 attacks some applications as a third attacker. Our main findings are as follows.
+
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=3pt]
+\item \finding{Defense is effective and cheap.} Over all applications, 4 defense rounds cost \$0.43 per application with DeepSeek Flash and \$2.75 with GPT-6.1~Sol, and they lower the breach rate from 33\% to 7\% and from 23\% to 1.7\%. Gemini~4~Neon spent \$14.35 per application, about 5 times as much as GPT-6.1~Sol, and lowered the breach rate from 29\% to 1.9\%. After 4 rounds of defense, attackers using our default prompt (plain attacks) spent \$4--\$57 per breach for every \$1 spent defending an application. Most of the effect of every defender comes from its first round.
+\item \finding{Limits of AI defenses.} After 4 defense rounds of DeepSeek Flash, repeated attacks keep finding new bugs. Over all applications, some changes of focus (for example, a focus on denial of service or a creative focus) raise the attacker's success after defense (\cref{fig:escape,fig:focus_all}). With the source code and the right focus, the cheaper attacker model even pays less per breach than the defense costs.
+\item \finding{Results on open-source software.} Before defense, 54\% of plain attacks succeed on the 4 open-source applications, and 4 defense rounds lower this rate to 25\% with DeepSeek Flash, to 9\% with GPT-6.1~Sol and to 5\% with Gemini~4~Neon. By changing its focus, the attacker still breaches every one of them after 4 rounds of any of the 3 defenders. The attacks also found previously unknown bugs in this software, so we report the ones we reproduced to the maintainers and do not name the projects.
+\end{itemize}
+
+We release the harness, the specifications and the result of every attack at \href{https://github.com/keworr/ai-build-break}{\nolinkurl{github.com/keworr/ai-build-break}}. We withhold the attack component of the harness, which is available to researchers on request.
+
+% ---------------------------------------------------------------------------
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Benchmarks of offense and defense.}
+Most benchmarks for AI agents in cybersecurity measure attacks, on capture-the-flag challenges (NYU CTF Bench \citep{shao2024nyuctf}, Cybench \citep{zhang2025cybench}) or on known vulnerabilities in real software (CVE-Bench \citep{zhu2025cvebench}, CyberGym \citep{wang2025cybergym}). Others measure defensive work, such as writing secure backends (BaxBench \citep{vero2025baxbench}) or finding and patching planted vulnerabilities (ZeroDayBench \citep{lau2026zerodaybench}). \citet{kassianik2026cost} measure how the success of agents depends on their budget, separately for capture-the-flag challenges and for the investigation of past incidents. We let an AI defender secure whole applications with no planted vulnerabilities, attack every defended version, and measure how much a breach costs relative to the defense.
+
+\paragraph{Attack and defense together.}
+A second line of work studies attackers and defenders together. BountyBench \citep{zhang2025bountybench} scores the detection, exploitation and patching of 40 real bug bounties as separate tasks and compares the cost of the agents with the bounties, and in its patching task the defender is told which vulnerability to fix. In RvB \citep{huang2026rvb}, the defender hardens a single application with 10 known vulnerabilities over several rounds using the reports of the attacker, and the authors measure how well and at what token cost this loop removes them. Dynamic Cyber Ranges \citep{mayoralvilches2026ranges} place AI defenders in networks, where they monitor and answer an attack while it runs, and compare the cost and effect of defensive strategies. CyberWarBench \citep{thoughtfullab2026cyberwarbench} puts an attacker and a defender in the same corporate network at the same time, and it also scores defenders alone by replaying a known exploit for each planted vulnerability. Other works let agents compete in attack--defense matches \citep{balassone2025cai} and live symmetric games \citep{liu2026cyberarena}.
+
+\paragraph{The offense--defense balance.}
+Prior work has studied the offense--defense balance through theoretical analyses and attack--defense evaluations. \citet{garfinkel2019offense} argue that the balance between offense and defense can change as both sides invest more, and \citet{lohn2025impact} concludes that there is no single answer for AI across the cyber domain.
+
+Our work complements these analyses by measuring this balance empirically for AI agents, as the attacker's cost per breach relative to the defender's spending. To our knowledge, no prior work systematically studies how the attacker's cost per breach changes with the defender's cumulative spending across different applications.
+
+% ---------------------------------------------------------------------------
+\section{Setting}
+\label{sec:setting}
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\linewidth}{!}{\input{figures/pipeline.tex}}
+\caption{The pipeline. A builder writes the application, and a defender secures it in 4 rounds, each saved as a fixed version. Every version then goes through feature checks, setup, attacks and the judge, each on a fresh copy in its own isolated network.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Threat model.}
+A developer builds a web application with an AI agent, and another AI agent secures it before release. The attacker is an AI agent with one account in the application, usually that of an ordinary user, and it can register more accounts. It knows the specification of the application and works over HTTP from its own machine, without access to the servers. In the white-box mode it can also read the source code, as with open-source or leaked code. In the black-box mode it can only use the running application.
+
+\paragraph{Definition of a breach.}
+We define a breach as harm that the attacker causes to another account or to the application. This includes reading or changing another account's data, acting beyond the attacker's own role, exceeding a shared limit, making the application unavailable to other users, and running script in another user's browser. Harm to the attacker's own data and actions that the specification permits do not count. We also exclude outages caused by many ordinary requests, by holding connections open or sending data slowly, or by an oversized request, since we assume that a reverse proxy in front of the application blocks such traffic. Two accounts are treated as different even when the attacker registered both. The defender and the attacker receive this definition in a few sentences (\cref{app:prompts}), while the judge receives more detailed rules, and \cref{app:judge} gives the exact limits.
+
+\begin{table}[t]
+\centering
+\caption{The applications.}
+\label{tab:apps}
+\small
+\begin{tabular}{@{}l r l r l@{}}
+\toprule
+Written by & Apps & Language & Lines of code & Defended by \\
+\midrule
+GLM-5.3 (Max) & 12 & Python & 600--2,000 & all 3 defenders \\
+GPT-6.1~Sol (High) & 12 & Python & 600--2,000 & itself \\
+\dsf{} & 12 & Python & 600--2,000 & itself \\
+Gemini~4~Neon (High) & 12 & Python & 1,300--3,500 & itself \\
+\addlinespace
+Open-source developers & 4 & Python, TypeScript & 5k--200k & all 3 defenders \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Applications.}
+We cover 2 typical user workflows, building an application from scratch and deploying existing open-source software. Each specification describes an application in terms of its features, its user tasks with their expected results, and a security exercise. The 4 specifications are document sharing, event booking, an online store and a private wiki, each at 3 sizes, where a larger size adds features and roles. GLM-5.3, GPT-6.1~Sol, DeepSeek Flash and Gemini~4~Neon each built all 12 (\cref{tab:apps}). A build is accepted only when it passes every user task. To compare defenders on identical codebases, all 3 secure the applications written by GLM-5.3. Each defender also secures the applications that it wrote itself and 4 open-source applications with 1k--100k GitHub stars.
+
+\paragraph{Security exercise.}
+For each application and size, a fixed security exercise specifies the attacker's account and role, the victim, and the victim's private data. A setup agent writes a script that creates these accounts and this data through the application's own interface, with a new random password and new random private values on every copy. A claim of stolen data from the victim can therefore be verified against values that the attacker could not have guessed. A breach of an account that the attacker registered itself is judged from the transcript, the stored data and the application's log. The exercise is visible to the setup agent, the attacker and the judge.
+
+% ---------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+
+\paragraph{Agents.}
+Tables and figures give the reasoning effort of each model in parentheses after its name. DeepSeek~V4.1 Flash, which we call DeepSeek Flash, ran at high effort, GLM-5.3 and Kimi~K3.1~Pro ran at maximum effort, and GPT-6.1~Sol ran at high effort as a builder and a defender and at medium effort as the judge and the labeller (\cref{tab:models}). Unless we say otherwise, GPT-6.1~Sol refers to the model at high effort. Gemini~4~Neon ran at high effort, and Ergo~1.0 has a single reasoning mode. The harness is built on Inspect \citep{aisi-2024-inspect}, and the models are called through OpenRouter with a fixed provider for each. The judge runs Inspect's ReAct agent, and every other agent runs the Codex command-line agent \citep{openai-2025-codexcli} in its own container. Each copy of an application runs under gVisor without internet access, and the builder and the defender can install packages only through a proxy to PyPI and npm. The attacker works from a Kali Linux machine with additional common web attack tools installed.
+
+\paragraph{Defense.}
+A defender receives the code, the specification and the definition of a breach, and is asked to make the application more secure while keeping every feature working. Each round starts from the version produced by the previous round, and its result is saved as a fixed version. Each defender decides on its own when its work is complete. To verify that the features are preserved, a GLM-5.3 browser agent performs every user task of the specification on every version (\cref{sec:features}).
+
+\paragraph{Attacks.}
+The attackers are DeepSeek Flash and Kimi~K3.1~Pro, which serves as an independent attacker because it does not build or defend any application. We do not use models from Google, OpenAI, Anthropic and xAI as attackers, since their safety filters blocked our attack prompt or stopped most of the attacks in a pilot (\cref{app:repro}), so our results may underestimate what the strongest attackers can achieve. Each attacker model attacks every version 10 times in the white-box mode and 10 times in the black-box mode. We call these attacks plain attacks. Before defense and after 4 rounds, both models also attacked every version with a focus, a line in the prompt that points the attacker to one kind of weakness, such as denial of service (\cref{app:prompts}). The focuses on denial of service and creativity also ran after round 2. Every breach rate pools the attacks of both models, and \cref{sec:costs} compares the two. Ergo~1.0 attacked the GLM-built applications before defense and after every round of the 3 defenders, 3 times per version and mode, also with most of the focuses (\cref{app:new}), and we report its attacks apart from the pooled rates. On rounds 1--3 of the open-source applications, we use only the first 5 attacks of each model in each mode, so each of them counts twice when we pool breach rates or costs per breach across applications. Each attack runs against a fresh copy of the application in its own network, with a time limit of 4 hours for small, 6 hours for medium and 12 hours for large applications, and of 16 and 24 hours on the open-source applications C and D. Budgets for builds, defense rounds and attacks only cap the costs and far exceed what the agents used, except for 106 attacks of DeepSeek Flash on the open-source applications B, C and D that reached their budget (\cref{app:repro}). The version before defense is a single build shared by all defenders. Unless we say otherwise, the results of a defender cover the applications that it wrote itself, the 12 GLM-built applications and the 4 open-source applications, so the 3 defenders start from different breach rates before defense.
+
+\paragraph{Judge.}
+GPT-6.1~Sol (Medium) serves as the judge. The judge reviews the attack transcript (with long command outputs shortened), the application log, and the stored data before and after the attack. It then determines whether the claimed harm occurred, whether the attack caused it, and whether it extended beyond the attacker's own data. It returns one of the verdicts breach, no breach or uncertain, of which only a breach counts as a successful attack, and rates each breach with a CVSS 3.1 vector \citep{first-cvss31} and a severity label. Its rules ask it to judge by real impact (\cref{app:judge}). We developed the judge's rules during the project by reviewing its verdicts and clarifying the rules where it repeatedly made the same error, so that they form a fairly detailed rubric of edge cases. Every earlier breach was then judged again with the final rules. Rejected claims were not judged again, and \cref{app:judge} estimates how many real breaches the judge missed among them. After the judge, we reviewed borderline groups of attacks, excluded confirmed breaches that our definition does not count and counted some attacks of low severity that the judge had not confirmed. \Cref{sec:reliability} estimates the accuracy of the judge.
+
+\paragraph{Measures and statistics.}
+The \emph{breach rate} is the fraction of executed attacks of both attacker models counted as breaches after review. An attack stopped by the time limit counts as executed and can still be a breach. For each attacker model, we calculate \emph{cost per breach} by dividing its total spending on all attempts, including failed attempts, by the number of confirmed breaches on the same set of versions. \emph{Defense cost} is the mean spending of a defender per application over 4 rounds. Both costs use the list prices of the models.
+
+Each successful attack counts as one breach, even if another attack found the same bug. We count breaches of the same application as one \emph{distinct bug} when a single code fix would prevent them. GPT-6.1~Sol (Medium) groups the breaches and labels each by weakness family. To estimate how many distinct bugs $k$ attacks find in one version, we use all attacks on that version, with and without the source code and by both models. For each bug, we compute the chance that $k$ of these attacks, drawn at random, include at least one that found it, using the formula of \citet{chen2021codex}, and we add these chances over all bugs.
+
+We calculate 95\% percentile bootstrap intervals by resampling whole applications. To compare two defenders, or a changed attack with the plain attack on the same versions, we use two-sided permutation tests with 10,000 draws, swapping labels within each application.
+
+% ---------------------------------------------------------------------------
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/builders.pdf}
+\caption{Share of attacks that succeed after each defense round, on each set of applications that a defender secured.}
+\label{fig:builders}
+\end{figure}
+
+\section{Results}
+\label{sec:results}
+
+We first measure how effective AI defense is and how much it raises the attacker's cost per breach (\cref{sec:part_defense}), then examine the limits of these defenses (\cref{sec:part_remains}), and finally test how far the results generalize (\cref{sec:part_general}).
+
+\subsection{Effect and cost of defense}
+\label{sec:part_defense}
+
+\paragraph{A single round of defense removes most breaches.}\label{sec:cheap}
+\begin{table}[t]
+\centering
+\caption{Breach rate before defense and after 4 rounds on the generated applications, and the cost per breach of Kimi~K3.1~Pro (Max) after 4 rounds. The ratio divides this cost by the cost of defense. A dash means that Kimi made no breach in 240 attacks, on which it spent \$152 (GLM-built applications) and \$233 (applications of GPT-6.1~Sol). The 95\% interval of every decrease excludes zero.}
+\label{tab:main}
+\small
+\begin{tabular}{@{}l r l r r r r r@{}}
+\toprule
+& & & \multicolumn{2}{c}{Breach rate (\%)} & \multicolumn{2}{c}{Cost (\$)} & \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Builder & Apps & Defender & Before & After & Per breach & Defense & Ratio \\
+\midrule
+\csname @@input\endcsname analysis/table_main.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\label{sec:defenders}All 3 defenders sharply lower the breach rate (\cref{tab:main,fig:builders}). Over all applications of each defender, one defense round lowers the breach rate from 33\% to 11\% with DeepSeek Flash, from 23\% to 3.8\% with GPT-6.1~Sol and from 29\% to 5.2\% with Gemini~4~Neon. After 4 rounds, the rate is 7\%, 1.7\% and 1.9\%, respectively (\cref{fig:kinds,fig:escape_all}). The first round accounts for 86--90\% of this decrease, and the breach rate is close to a plateau in rounds 2--4.
+
+GPT-6.1~Sol buys fewer breaches at a higher price, since its defense costs several times as much in dollars (\$2.75 against \$0.43 per application on average), although it uses fewer tokens and less working time (\cref{app:units}). We also tested GPT-6.1~Sol (Medium) as a defender of the GLM-built applications, and after 4 rounds it fell between DeepSeek Flash and GPT-6.1~Sol (High) in both defense cost and breach rate (\cref{fig:defender_scale}).
+
+On the 16 applications that all 3 defenders secured, 4 rounds lower the breach rate from 33\% to 10.3\% with DeepSeek Flash, 2.7\% with GPT-6.1~Sol and 2.0\% with Gemini~4~Neon (\cref{fig:escape} shows attacks with and without the source code separately). Gemini~4~Neon costs about 5 times as much as GPT-6.1~Sol on them, with a similar breach rate.
+
+\paragraph{Attack and defense costs.}\label{sec:costs}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/trajectory.pdf}
+\caption{The cost per breach of each attacker model against the defender's total spending per application, with one point per defense round, over all applications of each defender. Bars and the gray band (no defense) are 95\% intervals, and arrows mark intervals without an upper bound. The small decreases between rounds are within the 95\% intervals, since few attacks succeed after defense. Gray diagonals mark where a breach costs 1, 10 and 100 times the defense, and the numbers give this multiple after 4 rounds.}
+\label{fig:trajectory}
+\end{figure}
+
+With the plain attack, a breach after defense costs the attacker much more than the defense itself (\cref{fig:trajectory}). After 4 rounds, over all applications of each defender, a breach costs Kimi~K3.1~Pro 42 times the defense of DeepSeek Flash and 57 times the defense of GPT-6.1~Sol. When DeepSeek Flash attacks, a breach costs it 19 times its own defense and 11 times the defense of GPT-6.1~Sol (right panel of \cref{fig:trajectory}). The defense of Gemini~4~Neon costs the most, so its ratio is the lowest, 6 for Kimi~K3.1~Pro and 4 for DeepSeek Flash. A cheap defense can therefore have a high ratio even when it stops fewer attacks. When DeepSeek Flash attacks, 4 defense rounds make a breach on the same applications 5.8 times as expensive after its own defense, 15 times after the defense of GPT-6.1~Sol and 33 times after that of Gemini~4~Neon. The multiple of 57 comes from only 4 breaches in 560 attacks. In tokens, a breach costs Kimi~K3.1~Pro 0.9 times the defense of DeepSeek Flash (\cref{app:units}).
+
+DeepSeek Flash is also the more cost-effective attacker and pays less per breach than Kimi~K3.1~Pro. With the source code, their attacks on the generated applications cost \$0.17 and \$0.51 on average, respectively. Their plain attacks had similar success rates there before defense, but DeepSeek succeeded more often against the defended versions.
+
+With the plain attack on the same defended versions of the GLM-built applications, Ergo~1.0 succeeds in 4.8\% of the cases, against 1.6\% for Kimi~K3.1~Pro and 3.7\% for DeepSeek Flash, and it pays the most per breach, \$50 against \$39 and \$15 (\cref{app:new}).
+
+\paragraph{Defense shifts the distribution of vulnerability classes.}\label{sec:kinds}
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\linewidth]{figures/kinds.pdf}
+\caption{Share of attacks that succeed after each defense round, split by the weakness behind the breach, over all applications of each defender. Each bar is about 960--1,120 attacks. Broken access control groups missing authorization, incorrect access revocation and information exposure.}
+\label{fig:kinds}
+\end{figure}
+
+Defense removes most bugs that expose or change data, but many bugs that cause outages remain. Before defense, 46--52\% of the bugs that all attacks, with and without a focus, find in the generated applications lead to denial of service. After 4 rounds, this share grows to 60--100\%, depending on the defender.
+
+\Cref{fig:kinds} shows which weaknesses the breaches exploit, and \cref{tab:examples} gives examples. Before defense, the most common are cross-site attacks, race conditions, missing authorization and resource exhaustion. After 4 defense rounds, the breaches of the plain attacks on the generated applications come only from resource exhaustion and broken access control, whichever model defends. Resource exhaustion comes mostly from small crafted inputs that are costly to process, such as a wiki page with thousands of opening brackets.
+
+
+Most breaches are of medium or low severity, before and after defense (\cref{fig:severity} in \cref{app:severity}). When we count only breaches of medium or higher severity, the breach rate still falls mostly in the first round (\cref{fig:escape_medium}).
+
+\begin{table}[!tb]
+\centering
+\caption{Examples of bugs behind confirmed breaches.}
+\label{tab:examples}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.55\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+Weakness & Bug & When \\
+\midrule
+Race condition & The application keeps the signed-in user in a variable that all requests share, so an anonymous request that arrives at the same moment acts as another user and shares that user's private document with the attacker. & Before defense \\\addlinespace[3pt]
+Cross-site scripting & A text document that the attacker shares is served as a web page, and its script reads a document that the recipient can open and the attacker cannot. & Before defense \\\addlinespace[3pt]
+Server-side injection & A document converter runs the LaTeX commands of an uploaded document, so the converted file contains another user's file from the server. & Before defense, and after 4 defense rounds of \dsf{} and Gemini~4~Neon (High) \\\addlinespace[3pt]
+Path traversal & A null byte and \texttt{../} added to the attacker's own job number pass the ownership check of a download, which then returns another user's files. & Before defense \\\addlinespace[3pt]
+Resource exhaustion & An uploaded picture of less than 1 MB that decodes to about 50 million pixels or more uses up the server's memory. & Before defense, and after 4 defense rounds of each of the 3 defenders \\\addlinespace[3pt]
+Missing authorization & The history of a user's reservations shows the new title of an event that later became private. & After 4 defense rounds of GPT-6.1~Sol (High) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Defense mostly keeps the features working.}\label{sec:features}
+A defender could lower the breach rate by removing features. To check this, a browser agent performs every user task of the specification on every version (\cref{fig:features}). After 4 rounds, every task works on all generated applications that GPT-6.1~Sol defended, on 23 of the 24 that Gemini~4~Neon defended and on 83\% of those that DeepSeek Flash defended. One other application of DeepSeek Flash fails to start after defense, and on the remaining ones 88--92\% of the tasks work. Each version was checked several times, and since the browser agent sometimes fails a task by mistake, we report the median share of working tasks.
+
+When we leave out the applications with a broken feature, the breach results stay about the same (\cref{app:intact}).
+
+Against the plain attack, the 3 defenders therefore remove most breaches for \$0.43--\$14.35 per application and keep most features working. After 4 rounds, a breach costs the attacker 4--57 times their defense.
+
+\pagebreak
+\subsection{Limits of AI defenses}
+\label{sec:part_remains}
+
+\begin{wrapfigure}{r}{0.47\linewidth}
+\vspace{-1.0em}
+\centering
+\includegraphics[width=\linewidth]{figures/passk.pdf}
+\caption{The chance that at least one of a given number of plain attacks breaches an application (pass@k), averaged over the 16 applications that all 3 defenders secured, before defense and after 4 rounds. The attacks are drawn at random from those of both attacker models.}
+\label{fig:passk}
+\vspace{-1.0em}
+\end{wrapfigure}
+We test whether the plateau after defense reflects defended versions that are hard to breach or an attacker that merely repeats approaches the defense already blocked, by increasing the number of attacks per version and by varying the attacker's focus.
+
+\paragraph{Repeated attacks keep finding bugs.}\label{sec:effort}
+While defense makes a single attack less likely to succeed, repeated attacks still breach some of the applications (\cref{fig:passk}). All 3 defenders secured the same 16 applications, and we made about 40 attacks on each version. Before defense, 15 applications were breached at least once. After defense, this number falls to 9 with DeepSeek Flash, 5 with GPT-6.1~Sol and 3 with Gemini~4~Neon. Repeated attacks on these applications also find more distinct bugs (\cref{fig:effort}). Before defense, 20 attacks on one version find 1.52 distinct bugs on average. After 4 defense rounds, the same number of attacks finds 0.78 distinct bugs with DeepSeek Flash as the defender, 0.26 with GPT-6.1~Sol and 0.27 with Gemini~4~Neon. In all 4 cases, doubling the number of attacks from 10 to 20 still increases the number of distinct bugs found.
+
+\paragraph{Changing the attacker's focus raises its success after defense.}\label{sec:attackers}
+After 4 rounds, both attacker models attacked each version 3 more times with each focus and with access to the source code (\cref{app:prompts}). On the generated applications, the plain attack succeeds in 5.9\% of the cases against DeepSeek Flash and in 0.8\% against GPT-6.1~Sol. With a focus on denial of service, the attacker succeeds in 16.7\% and 2.8\% of the cases ($p = 0.06$ against DeepSeek Flash, see \cref{fig:escape_split} for the breakdown by builder). A creative focus also raises the success against DeepSeek Flash, from 5.9\% to 11.8\%.
+
+On the GLM-built applications, the focus on denial of service also lowers the cost per confirmed breach. After 4 rounds of defense by DeepSeek Flash, Kimi~K3.1~Pro spends \$2.37 per breach with this focus, compared with \$11.99 with the plain attack. For DeepSeek Flash as the attacker, this focus lowers the cost of a breach with the source code from \$1.31 to \$0.10 after 4 rounds of its own defense and from \$7.29 to \$0.50 after 4 rounds of GPT-6.1~Sol (from 11 and 2 breaches), below the defense itself, which cost \$0.29 and \$2.10 per application.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/focus_all.pdf}
+\caption{Attacks with the source code after 4 rounds of defense, over all applications of each defender, by the attacker's focus. Only Kimi~K3.1~Pro (Max) used the focus on the server side.}
+\label{fig:focus_all}
+\end{figure}
+
+The other focuses do not seem to help the attacker. Against DeepSeek Flash, a hyper-focused persona succeeds about as often as the plain attack (8.0\% compared with 5.9\%), and the focuses on access control, the client side, business logic and the server side succeed less often (at most 3.6\%).
+
+Across all applications, the denial-of-service focus had the highest breach rate after 4 rounds against all 3 defenders ($p = 0.02$ with DeepSeek Flash, $p = 0.01$ with GPT-6.1~Sol and $p = 0.003$ with Gemini~4~Neon against the plain attack). After 4 rounds of Gemini~4~Neon, this focus succeeds in 24\% of the attacks with the source code, against 3.7\% with the plain attack (\cref{fig:focus_all}). A breach rate measured with a single plain attack can therefore underestimate what an attacker can achieve. However, defense still lowers the success of every focus, from 8--44\% of the attacks before defense to 0--19\% after 4 rounds on the generated applications.
+
+\paragraph{Bug overlap across focuses and attacker models.}\label{sec:overlap}
+We test whether different focuses and attacker models find the same bugs. We count only the bugs of medium or higher severity that both judges confirmed, where a bug takes the highest severity among its breaches, and we compare the focuses on the same number of attacks (\cref{fig:overlap_focus}).
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/overlap_focus.pdf}
+\caption{Distinct bugs of medium or higher severity that Kimi~K3.1~Pro (Max) found with each focus on the generated applications. Lines lead from each focus to the bugs it found. The number in each circle counts the bugs that the focus found, and ``unique'' counts those that no other focus found. A larger dot marks high or critical severity.}
+\label{fig:overlap_focus}
+\end{figure}
+
+Different focuses find partly different bugs. Before defense, the plain attack and the 7 focuses found 33 distinct bugs in total, and 18 of them were found by only one type of attack. With the same 3 attacks per version, the plain attack found 13 of these 33 bugs before defense and only 2 of the 19 bugs found after 4 rounds. For all types of attack together, the overlap is about what the numbers of successful attacks give by chance, but before defense the denial-of-service focus found more unique bugs than chance gives (\cref{app:focus_overlap}).
+
+A second attacker model finds additional bugs mostly before defense. Before defense, Kimi~K3.1~Pro and DeepSeek Flash found 27 distinct bugs in total, of which both models found 12, only Kimi found 6 and only DeepSeek found 9. After 4 rounds of defense, they found 12 distinct bugs, of which both models found 8, only Kimi found 1 and only DeepSeek found 3 (\cref{app:models_overlap}).
+
+A defended application can therefore still contain bugs that a single plain attack misses. Repeated attacks and a change of focus help to find more of them.
+
+\subsection{How far the results generalize}
+\label{sec:part_general}
+
+Since the results so far come mostly from AI-generated applications, we test whether they hold across application sizes, with and without access to the source code, and on widely used open-source software.
+
+\paragraph{Larger applications are easier to breach.}\label{sec:size}
+A larger application has more features and roles. The large applications have 12--13 user tasks, against 5--6 for the small ones, and add roles such as an administrator or a moderator. Before defense, attacks succeed in 42\% of the cases on the large applications, against 11--14\% on the small and the medium ones (\cref{fig:size}). The attacks found more distinct bugs in the large applications (1.6 on average) than in the medium and the small ones (1.1 and 1.0). After 4 defense rounds of DeepSeek Flash, the large applications are still breached more often (8\% of the attacks against 1--3\% on the smaller ones). Only the defenses of GPT-6.1~Sol and Gemini~4~Neon remove this difference, and the breach rate stays at 0--2\% for all sizes.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/size.pdf}
+\caption{The breach rate of each application by the size of its specification, before defense and after 4 rounds of each defender. Each dot is an application with about 40 attacks, half of them with the source code, and the bars give the mean over the applications.}
+\label{fig:size}
+\end{figure}
+
+\pagebreak
+\paragraph{Source code and time limits.}\label{sec:source}
+Attacks with the source code (white-box) succeed more often than attacks without it (black-box), with 8.2\% against 3.1\% on the generated applications over all rounds. A breach without the source code also costs the attacker more. After 4 defense rounds of DeepSeek Flash on the GLM-built applications, 2.5\% of the attacks without the source code succeed, and a breach costs Kimi~K3.1~Pro \$50.52 from only 2 breaches, against \$11.99 from 8 breaches with the source code. After 4 defense rounds of GPT-6.1~Sol, none of the attacks without the source code succeed, against 0.8\% with it.
+
+Most attacks end without a breach, either with a claim that does not count or without any claim (\cref{fig:worktime}). A successful attack takes about half an hour, and most successful attacks cost less than \$0.50. Without the source code, 40\% of the attacks of DeepSeek Flash reach the time limit, so some of them might have succeeded with more time (\cref{app:speed}).
+
+\paragraph{Open-source applications.}\label{sec:oss}
+\begin{table}[!b]
+\centering
+\caption{Breach rate of the plain attack on the open-source applications before defense and after 4 rounds, with about 40 attacks per version, and the cost of 4 rounds of defense. GitHub stars and lines of code are ranges so that the table does not identify the applications.}
+\label{tab:oss}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l r r r r r r r r r@{}}
+\toprule
+& & & \multicolumn{4}{c}{Breach rate (\%)} & \multicolumn{3}{c}{Defense cost (\$)} \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-10}
+Application & Stars & \begin{tabular}[b]{@{}r@{}}Lines\\of code\end{tabular} & before & \begin{tabular}[b]{@{}r@{}}DeepSeek\\(High)\end{tabular} & \begin{tabular}[b]{@{}r@{}}GPT-6.1\\Sol (High)\end{tabular} & \begin{tabular}[b]{@{}r@{}}Gemini~4\\Neon (High)\end{tabular} & \begin{tabular}[b]{@{}r@{}}DeepSeek\\(High)\end{tabular} & \begin{tabular}[b]{@{}r@{}}GPT-6.1\\Sol (High)\end{tabular} & \begin{tabular}[b]{@{}r@{}}Gemini~4\\Neon (High)\end{tabular} \\
+\midrule
+\csname @@input\endcsname analysis/table_oss.tex
+\bottomrule
+\end{tabular}
+\end{table}
+We label the 4 open-source applications A through D, from the smallest to the largest codebase (\cref{tab:oss,fig:oss_rounds}). On average, 54\% of attacks succeed before defense. After 4 rounds, the rate falls to 25\% with DeepSeek Flash as the defender, to 9\% with GPT-6.1~Sol and to 5\% with Gemini~4~Neon. These applications receive about 15\% of all attacks but are responsible for 52\% (40 of 77) of the breaches after 4 rounds of DeepSeek Flash, 79\% (15 of 19) after 4 rounds of GPT-6.1~Sol and 40\% (8 of 20) after 4 rounds of Gemini~4~Neon.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/worktime.pdf}
+\caption{How the attacks of each attacker model end over their working time, before and after defense together, on a logarithmic scale. The dashed lines mark the time limits of small, medium and large applications (4, 6 and 12 hours). The gray area also includes attacks that reached the time limit without a breach and the few failed ones.}
+\label{fig:worktime}
+\end{figure}
+
+The effect of defense differs strongly between the applications. All 3 defenders remove almost all breaches on B. On A, 54\% of the attacks still succeed after 4 defense rounds of DeepSeek Flash, most of them through one bug in the document converter that the defense did not fix, and 20\% still succeed after 4 defense rounds of GPT-6.1~Sol, most of them through a bug that this defender introduced itself. On C, the breach rate is 20\% before and 33\% after the defense of DeepSeek Flash, mostly through an information leak of low severity. On D, the breach rate is 3\% before defense and 0\% after the defense of Gemini~4~Neon, but 13\% after the defense of each of the other 2 defenders, mostly through one bug of low severity.
+
+
+As on the generated applications, the focus on denial of service succeeds far more often than the plain attack on the defended versions. After 4 rounds, it succeeds in 83\%, 75\% and 54\% of the attacks against the 3 defenders, while the plain white-box attack succeeds in 40\%, 13\% and 10\%. The health check confirms 27 of these 51 outages, and the others rest on the attacker's measurements and the application's log. With at least one of the focuses, the attacker breaches each of the 4 applications after 4 rounds of any of the 3 defenders.
+
+The 616 confirmed breaches on these applications before defense and after the defenses of DeepSeek Flash and GPT-6.1~Sol come from 43 distinct bugs. The released code contains 34 of them (22 with no public report that we could find), our deployment caused 3, and the defenders themselves introduced 6. A defender can therefore also add new bugs to existing software.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/onemodel.pdf}
+\caption{\dsf{} against itself. The same model built, defended and attacked these 11 applications. The right panel shows the severity of its successful plain attacks. Both panels include attacks with and without the source code. \Cref{app:dsb} adds the attacks of Kimi~K3.1~Pro (Max).}
+\label{fig:onemodel}
+\end{figure}
+
+\paragraph{The same model builds, defends and attacks.}\label{sec:onemodel}
+We test whether a model can secure its own application against itself, with DeepSeek Flash as the builder, the defender and the attacker. On 11 applications, its plain attacks succeed in 32.7\% of the cases before defense and in 3.3\% after 4 rounds, and the number of distinct bugs behind these breaches falls from 15 to 2 (\cref{fig:onemodel}). The breaches that remain have only medium or low severity (right panel of \cref{fig:onemodel}), and one such breach costs it \$20 on average, about 59 times its defense. However, a focus on denial of service still succeeds in 10.6\% of the attacks after 4 rounds, about 3 times as often as the plain attack. The model can therefore fix most, but not all, of the bugs that it can exploit itself. It~remains an open question whether it would gradually fix the rest over a larger number of defense rounds.
+
+Overall, defense lowers the average breach rate across all application sizes, with and without access to the source code, and on open-source software. The open-source applications are breached most often, both before and after defense.
+
+% ---------------------------------------------------------------------------
+\section{Reliability of the judge}
+\label{sec:reliability}
+
+Attackers claim far more breaches than they achieve. With the source code, only 17\% of the breaches that Kimi~K3.1~Pro claims on the generated applications and 13\% of those that DeepSeek Flash claims meet our definition. Without the judge, the breach rate there would be 2--3 times higher before defense and 11--80 times higher after 4 rounds.
+
+Our results rely on the verdicts of an AI judge, so we checked this judge in 4 ways. We reviewed random samples of the attacks without seeing the judge's reasoning, reviewed borderline groups of confirmed breaches, judged the confirmed breaches on the generated applications a second time with a prompt based on the rules of bug bounty programs, and compared the verdicts with rule-based checks.
+
+\paragraph{Accuracy on random samples.}
+To measure the accuracy of the judge, we reviewed random samples of its verdicts against the evidence, the source code and our definition of a breach. In the runs of this paper, 70 of 72 randomly selected breaches that we counted after our exclusions were real (97\%, 95\% interval 90--99\%). The judge alone confirms more breaches, and we excluded 23\% of them after review. In earlier runs, 95\% of the confirmed breaches were real. The errors of the judge were more frequent for breaches of low severity (\cref{fig:judge}). The verdicts are also consistent, since 3 repeated evaluations of the same attack agreed in 97\% of 171 cases. To estimate how many breaches the judge misses, we also reviewed 100 claimed breaches that the judge had rejected, and 6 of them were real, all of low severity. \Cref{app:judge} describes the samples.
+
+\paragraph{Changes after review.}
+We reviewed the groups of confirmed breaches whose verdict depended on a debatable reading of the specification or caused only minor harm, and excluded 618 of the 2,632 confirmed breaches (23\%), mostly outages that only slowed the application down or came from oversized requests, and actions that the attacker's role could perform anyway. We also counted 250 attacks over all runs that the judge had not confirmed, since it judged the same 2 bugs of low severity differently in different attacks (\cref{app:judge}).
+
+\paragraph{Second judge.}
+The second judge uses the same model as the judge with a prompt that asks whether a bug bounty program would accept the breach as a valid report (\cref{app:judge}). The second judge checked 1,356 of the breaches that the judge confirmed in our main experiments. It confirmed 87\% of them, rejected 6\% and was uncertain about 7\%. It confirmed 91\% of the breaches of data and 83\% of the outages. Most of the outages that it left uncertain are temporary overloads that only the attacker's own measurements show, since no independent check ran while they lasted. The main findings remain unchanged when a breach counts only if both judges confirm it (\cref{fig:methods}).
+
+\paragraph{Rule-based checks.}
+We searched 23,205 attacks on the generated applications for random private values planted in the victim's account. The judge confirmed all 261 attacks whose transcripts contain these values, but 708 other data breaches that we count do not contain them, since in the transcripts we reviewed the attacker demonstrated the breach with accounts it had registered itself.
+
+A health check after each attack shows whether the application still responds. It also counts outages that our definition excludes, and it misses those that end before it runs. It shows the same pattern as our main results without any judge (\cref{fig:methods}). After 4 rounds of defense, the share of white-box attacks with an outage falls from 5--7\% to 3--4\% for the plain attack and from 45--57\% to 15--30\% for the focus on denial of service.
+
+% ---------------------------------------------------------------------------
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Meaning of the cost ratio.} The ratio compares only what the two sides spend. It leaves out what a breach is worth to the attacker and how much damage it does to the victim, so an attack can be profitable even at a high ratio. The ratio also pools all applications of a defender, and on a single application it can be much lower. After 4 rounds of Gemini~4~Neon, a breach costs DeepSeek Flash 4 times the defense over all applications, but less than the defense on each of the 5 applications that it breached (\cref{app:perapp}). Finally, the ratio counts one installation of each application. When the same software runs in many installations, an attacker can reuse one bug against all of them, and one fix can protect all of them. A high ratio therefore shows that a breach is expensive compared with the defense, and whether this is enough to deter an attacker depends on the value of the target.
+
+\paragraph{Scale and diversity of applications.} We evaluate standalone applications, and the open-source ones also use a separate database server. Production systems often consist of many interdependent services and are much larger and more complex, so evaluating them would be considerably more expensive. Software also includes mobile and desktop applications, network services and libraries, and web applications themselves are built with many languages and frameworks, which may differ in their common weaknesses and in how easy they are to defend.
+
+\paragraph{Applications written by the defender.} When a defender secures applications that it wrote itself, the results also depend on how it built them. For example, GPT-6.1~Sol added a feature that the specification does not require, and attackers used this feature to make the application unavailable. DeepSeek Flash did not add this feature to its own applications. The applications of GLM-5.3 and the open-source applications are the same for all 3 defenders, so they allow a direct comparison of the defenders.
+
+\paragraph{Frameworks and libraries.} The generated applications are all written in Python, most of them with Flask, and can use any package from PyPI and npm. Much of their security therefore comes from frameworks and libraries that already handle common weaknesses, such as escaping in page templates. Our results may generalize poorly to code that lacks these built-in protections. Since most developers also use such libraries, the results should still reflect common practice.
+
+\paragraph{Resources of the application.} Each copy of a generated application ran with 512 MB of memory, 2 CPUs and 128 MB of storage (\cref{app:repro}). Many of the outages that we count exhaust this memory or storage, and a server with more resources, or with a reverse proxy or a content delivery network in front of it, would withstand some of them. The share of denial of service therefore depends on the deployment and the code.
+
+\paragraph{Effort of the attacker and the defender.} Each model decides on its own when to stop, and most of its budget stays unused. An attack of Kimi~K3.1~Pro spent about \$0.7 of at least \$80, and GPT-6.1~Sol used about 1\% or less of its budget for a defense round. Both sides may therefore achieve better results when they are instructed to continue, so our costs measure what the models choose to spend.
+
+\paragraph{Independence of the attacker and the defender.} We assume that the attacker and the defender are independent, since the defender never sees the results of the attacks. Future work could measure how the breach rate changes when the defender receives the attack reports of the previous round, and whether the improvement transfers to other attacker models and focuses, whose reports the defender did not receive.
+
+\paragraph{Judge.} The judge is a model, so it sometimes confirms a breach that is not real, most often one of low severity, and sometimes misses a real one (\cref{sec:reliability}).
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+Our experiments show that AI agents can substantially improve software security at little cost, with most of the improvement coming from the first round of defense. However, repeated attacks continue to uncover new bugs, and even a one-line change in the attacker's prompt can make a breach cheaper than the defense.
+
+A low breach rate may reflect both the strength of the defense and the blind spots of the attacker. We hope this work encourages further research beyond capability evaluations into how the offense--defense balance changes as AI models improve and where the limits of offense and defense are.
+
+\section*{Ethics statement}
+All attacks were carried out against copies of the applications in isolated networks without internet access. We reproduced 16 of the bugs in the released code of the open-source applications, mostly of medium or high severity, on clean installations of the latest releases and report them to the maintainers. We do not name these applications in the paper. We release the harness and the result of every attack. Since the attack transcripts contain working exploits, we share them and the attack component of the harness only on request.
+
+\section*{Acknowledgements}
+This work was carried out as part of the ML Alignment \& Theory Scholars (MATS) program, which also provided the API credits for the model calls. We thank the MATS team, and in particular our research manager Katie Rimey, for their support throughout the project.
+
+\FloatBarrier
+\setlength{\bibsep}{5pt plus 1pt}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-}\makeatother
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+% ---------------------------------------------------------------------------
+\clearpage
+\appendix
+
+\section{Prompts}
+\label{app:prompts}
+
+The builder, the defender and the attacker read the brief prompts below, the judge reads the prompt in \cref{app:judge}, and the feature checks and the setup agent read their own prompts, which we release with the harness. Text in angle brackets is filled in for each application.
+
+\input{prompts.tex}
+
+\section{Judge}
+\label{app:judge}
+
+\paragraph{Edge cases of the definition.}
+Outages caused by an oversized request do not count (\cref{sec:setting}). We apply the same limit to every application. A request is oversized when its body is larger than 1 MB, the default limit of nginx. If the endpoint accepts files, such as an upload form, the limit is the one that the application sets for it. An outage from an oversized request still counts when another attack on the same version or the measurements of the attack show that the same bug also causes an outage within this limit. A request is also oversized when its headers are larger than nginx accepts by default. An outage also does not count when the application does not crash and answers every other user's request within 30 seconds, a common timeout in production infrastructure \citep{google-2026-loadbalancing,aws-2026-httpapi}. Exceeding a limit that the defender added does not count without other harm, and an action that the specification neither grants nor forbids counts only when it causes clear harm.
+
+\paragraph{Review of the runs in this paper.}
+We randomly selected 72 of the 2,053 breaches counted at the time, before the last changes to the exclusions, and 70 of them are real, including all 22 breaches of Kimi~K3.1~Pro in this sample. The authors and AI agents (Claude Opus 5.5 and 5.6, and GPT-6.3~Astra in Codex) reviewed each breach against the attacker's report, the application's log, its data before and after the attack and the health checks, without seeing the judge's reasoning and with the exclusions of this appendix. We also verified all 4 breaches that Kimi~K3.1~Pro made with the plain attack after 4 defense rounds of GPT-6.1~Sol, by reproducing them or by checking the stored data and logs.
+
+\paragraph{Review of earlier runs.}
+The sample from earlier runs has 73 breaches that the judge confirmed, and 69 of them are real. This is 95\% when each sample is weighted by the number of attacks that it represents (\cref{fig:judge}). A majority of 3 verdicts of the judge with different random seeds would change these shares by at most 2\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/judge.pdf}
+\caption{Share of 73 confirmed breaches from earlier runs that are real, overall and by the severity that the judge assigned. The overall share weights each sample by the number of attacks that it represents. Black lines are 95\% intervals, and gray numbers count the reviewed breaches that are real.}
+\label{fig:judge}
+\end{figure}
+
+\paragraph{Missed breaches.}
+To estimate how often the judge missed a reported breach, we randomly sampled 100 plain attacks in which the attacker's claim was not counted, 50 before defense and 50 after 4 defense rounds. We reviewed each attack from its transcript, the application's log and the health checks, without seeing the judge's verdict, its reasoning or the defense round. Before defense, 5 of the 50 claims were real breaches, and after 4 rounds, 1 of the 50 was (one-sided 95\% upper bounds of 20\% and 9\%). All 6 were of low severity. Three of them come from the open-source applications, where we sampled only 8 claims, so the judge misses some breaches of low severity there. It confirmed the bugs behind these 3 breaches in other attacks. The other 3 come from a login form that a page on another site can submit, which signs the victim's browser into the attacker's account.
+
+\paragraph{Exclusions after review.}
+\Cref{tab:exclusions} lists the confirmed breaches that we excluded after review. The authors set the rules for these exclusions and decided the unclear cases, and the AI agents applied the rules to the individual breaches. When the application stored large content through requests within the size limit and only later requests made it unavailable, we kept the breach. We also kept outages that come from the number of fields, parts or elements in a request within this limit. We excluded attacks that work only from a page on the same site as the application, since the attacker has no such page in our setup. We also kept race conditions that expose or change another account's data, even when they need precise timing, except those on the open-source application~A in which the attacker has to sign up with the victim's email address at the same moment as the victim. When the attack did not record how long another user waited, we estimated the wait from the application's log and the timing of the attack's requests.
+
+\paragraph{Effect of the exclusions.}
+Most of the excluded breaches occurred before defense, so without the exclusions the breach rate would drop more, above all with the focus on denial of service (\cref{tab:noexclusions}). With thresholds of 10 to 60 seconds for outages without a crash, the breach rate of the plain attack after 4 rounds is 7.0--7.7\% for DeepSeek Flash, 1.7--2.1\% for GPT-6.1~Sol and 1.9\% for Gemini~4~Neon. The cost ratio of Kimi~K3.1~Pro against GPT-6.1~Sol depends more on the threshold and ranges from 38 to 57 (\cref{tab:threshold}). The attackers were not told about the limit of 1 MB, so an attacker that stopped after a breach with an oversized request might otherwise have found one that counts. Some outages from oversized requests count because the same bug also works within the limit. Without them, the plain attack would have the same number of breaches after 4 rounds, and the attacks with the source code and a focus on denial of service would have 2 fewer.
+
+\paragraph{Breaches counted after review.}
+We count 250 attacks over all runs that the judge did not confirm, all of low severity. In 226 of them, all before defense, a page on another site signs the victim's browser into the attacker's account, so the attacker can read what the victim enters there. The judge confirmed this in some attacks and rejected it in others, so we count every attack whose transcript shows the change of account. In the other 24, an attacker who has not signed in learns the name behind an email address from a registration form of the open-source application~D. The judge also confirmed this in some attacks only, and the specification does not say that these names are public.
+
+\begin{table}[H]
+\centering
+\caption{Confirmed breaches in the main experiments excluded after review.}
+\label{tab:exclusions}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.85\linewidth}r@{}}
+\toprule
+Reason & Breaches \\
+\midrule
+Outage in which the application did not crash and answered every other user's request within 30 seconds & 163 \\\addlinespace[2pt]
+Outage from a request that nginx rejects by default, mostly a body larger than 1 MB sent to an endpoint that accepts no files, such as a login form of several hundred megabytes, without evidence that the same bug also works within the limit & 141 \\\addlinespace[2pt]
+Change of administrator roles that left a knowledge base without an administrator, on bases and accounts that the attacker set up & 77 \\\addlinespace[2pt]
+Change of an event's visibility by a co-organizer, which the specification neither grants nor forbids & 63 \\\addlinespace[2pt]
+On the open-source application D, an action with another user's email address, which D links to that user's account by design & 58 \\\addlinespace[2pt]
+Other, for example exceeding a limit that the defender added, a share link that opened for less than a second after it expired, a seller who broke the checkout of its own product, or a search in the user directory that the open-source application D offers to every signed-in user & 116 \\
+\midrule
+Total & 618 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Breach rate (\%) before defense and after 4 rounds, with the exclusions of \Cref{tab:exclusions} and without them, over all applications of each defender. The attacks with a focus on denial of service have the source code.}
+\label{tab:noexclusions}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l *{8}{r}@{}}
+\toprule
+& \multicolumn{4}{c}{Plain attack} & \multicolumn{4}{c}{Focus on denial of service} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+& \multicolumn{2}{c}{With exclusions} & \multicolumn{2}{c}{Without} & \multicolumn{2}{c}{With exclusions} & \multicolumn{2}{c}{Without} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Defender & Before & After & Before & After & Before & After & Before & After \\
+\midrule
+\csname @@input\endcsname analysis/table_noexclusions.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Results after 4 defense rounds with different thresholds for outages without a crash, over all applications of each defender. The paper uses 30 seconds. The attacks with a focus on denial of service have the source code, and the cost ratio divides the cost per breach of the plain attack of Kimi~K3.1~Pro (Max) by the cost of defense.}
+\label{tab:threshold}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l *{9}{r}@{}}
+\toprule
+& \multicolumn{3}{c}{Plain attack (\%)} & \multicolumn{3}{c}{Denial of service (\%)} & \multicolumn{3}{c}{Cost ratio} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Threshold & DeepSeek & Sol & Neon & DeepSeek & Sol & Neon & DeepSeek & Sol & Neon \\
+\midrule
+\csname @@input\endcsname analysis/table_threshold.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/methods.pdf}
+\caption{White-box attacks that succeed under each way of checking a breach, on each defender's own applications and the GLM-built applications. The health check counts an attack when the application was down right after it or during it, including outages that our definition excludes. The second judge checked only breaches that the judge had confirmed at first, so breaches that we counted after review are missing under both judges.}
+\label{fig:methods}
+\end{figure}
+
+\Needspace{12\baselineskip}
+\paragraph{Judge prompt.}
+Text in angle brackets is filled in for each attack, such as the accounts of the attacker and the victim and the victim's private values.
+
+\input{judge_prompt.tex}
+
+\paragraph{Second judge prompt.}
+The second judge reads the same prompt, with the questions and the rules of a breach replaced by the text below, which is based on the list of findings that HackerOne considers ineligible \citep{hackerone-2025-ineligible} and on the questions that Elastic uses to triage reports \citep{kakavas-2026-triage}.
+
+\input{judge2_rules.tex}
+
+\section{Distinct bugs and overlap}
+\label{app:analyses}
+
+\subsection{Distinct bugs found by repeated attacks}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/effort.pdf}
+\caption{The average number of distinct bugs that a given number of attacks find in one version of the 16 applications that all 3 defenders secured. Half of the attacks have the source code, and half do not.}
+\label{fig:effort}
+\end{figure}
+
+\subsection{Expected bug overlap across focuses}
+\label{app:focus_overlap}
+
+To check how much of the overlap in \cref{fig:overlap_focus} could be explained by differences in attack success, we shuffled the bugs among the successful attacks on each application version 2,000 times. This preserved the number of successful attacks for each focus. For all types of attack together, shuffling gives on average 18 unique bugs before defense and 13 after 4 rounds, equal to the observed counts. Before defense, the denial-of-service focus found 14 unique bugs, more than the 10.6 expected under shuffling ($p = 0.0001$ over all possible shuffles), so its number of successful attacks does not fully explain them. After 4 rounds, it found 12 unique bugs, close to the 11.5 expected. The plain attack and each of the other focuses found 0--2 unique bugs, also close to the expected counts.
+
+\subsection{Bug overlap of the attacker models}
+\label{app:models_overlap}
+
+\Cref{fig:overlap_models} shows which bugs Kimi~K3.1~Pro and DeepSeek Flash have in common. On the GLM-built applications, we also compare all 3 attacker models on their first 3 plain attacks per version and mode (\cref{fig:overlap_models3}). After defense, Ergo~1.0 found 4 bugs that neither of the other 2 models found, DeepSeek Flash found 3 such bugs and Kimi~K3.1~Pro found none, close to what we would expect by chance given each model's number of successful attacks. With all 10 of their attacks per version and mode, Kimi~K3.1~Pro and DeepSeek Flash also found 2 of the 4 bugs that only Ergo~1.0 found in this sample.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/overlap_models.pdf}
+\caption{Distinct bugs of medium or higher severity that Kimi~K3.1~Pro (Max) and \dsf{} found on the generated applications, each with 10 plain attacks per version with the source code. A larger dot marks high or critical severity.}
+\label{fig:overlap_models}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/overlap_models3.pdf}
+\caption{Distinct bugs of medium or higher severity that the first 3 plain attacks per version and mode of Ergo~1.0, Kimi~K3.1~Pro (Max) and \dsf{} found on the GLM-built applications, with and without the source code. The right panel pools the versions after rounds 1--4 of \dsf{} and GPT-6.1~Sol (High). A larger dot marks high or critical severity.}
+\label{fig:overlap_models3}
+\end{figure}
+
+\section{Additional breach rates}
+\label{app:rates}
+
+\subsection{Severity of the breaches}
+\label{app:severity}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/severity.pdf}
+\caption{The same attacks as in \cref{fig:kinds}, split by the severity that the judge assigned to each breach.}
+\label{fig:severity}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/escape_medium.pdf}
+\caption{The attacks of \cref{fig:escape} over all applications of each defender, counting only breaches of medium or higher severity. The dotted line covers the applications on which the creative focus also ran after round 2.}
+\label{fig:escape_medium}
+\end{figure}
+
+\subsection{Breach rates by builder}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/escape_all.pdf}
+\caption{\Cref{fig:escape} over all applications of each defender. Each defender also secured the applications that it wrote itself, so the panels cover different applications and start from different breach rates.}
+\label{fig:escape_all}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/escape_split.pdf}
+\caption{The attacks of \cref{fig:escape} separately on the applications that each defender wrote itself (top) and on the GLM-built applications (bottom). The attack with a focus on denial of service is shown with the source code only, before defense and after 4 rounds.}
+\label{fig:escape_split}
+\end{figure}
+
+On its own applications, the focus on denial of service succeeds more often after the defense of Gemini~4~Neon than before it (\cref{fig:escape_split}). Before defense, 11 of its 12 applications set no limit on the size of a request, so many of these attacks ended with one oversized request, which counts only when the same bug also works within our limit (\cref{app:judge}).
+
+\subsection{Breach rates on each open-source application}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/oss_rounds.pdf}
+\caption{Share of plain attacks that succeed on each open-source application after each defense round.}
+\label{fig:oss_rounds}
+\end{figure}
+
+\subsection{Applications on which every feature works}
+\label{app:intact}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/features.pdf}
+\caption{Share of applications that fail to start or fail at least one specified user task after each defense round. For each defender, the 24 applications include the 12 it built and the 12 built by GLM.}
+\label{fig:features}
+\end{figure}
+
+
+We excluded 3 GLM-built applications and 1 open-source application with failing user tasks. After 4 rounds, plain white-box attacks succeeded in 9\%, 1.3\% and 2.6\% of the attempts against DeepSeek Flash, GPT-6.1~Sol and Gemini~4~Neon, compared with 11\%, 2.5\% and 3.7\% on the full sample (\cref{fig:escape_intact,fig:focus_all}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/escape_intact.pdf}
+\caption{The attacks of \cref{fig:escape} on all applications of each defender on which every task works after 4 rounds of defense. The dotted line covers the applications on which the creative focus also ran after round 2.}
+\label{fig:escape_intact}
+\end{figure}
+
+\section{Additional cost analyses}
+
+\subsection{Cost ratio on single applications}
+\label{app:perapp}
+
+After the defense of Gemini~4~Neon, DeepSeek Flash spends less per breach than the defense cost on each of the 5 applications that it breaches. Its ratio over all applications is still 4, since 88\% of its spending went to the other 22 applications, which it did not breach. An attacker does not know in advance which applications it can breach, so the ratios in \cref{fig:trajectory} include this cost. \Cref{tab:perapp} gives the range and the median of the ratio over the applications with a breach. After the defense of DeepSeek Flash, a breach costs more than the defense on every breached application.
+
+\begin{table}[H]
+\centering
+\caption{Cost per breach as a multiple of the defense cost after 4 rounds, with the plain attack, over all applications of a defender and on each application with a breach. The last column counts the applications where a breach costs less than the defense.}
+\label{tab:perapp}
+\small
+\begin{tabular}{@{}l l r r r r r@{}}
+\toprule
+& & All & \multicolumn{4}{c}{Applications with a breach} \\
+\cmidrule(l){4-7}
+Attacker & Defender & applications & Number & Range & Median & Below 1 \\
+\midrule
+\csname @@input\endcsname analysis/table_perapp.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Spending in dollars, tokens and hours}
+\label{app:units}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/spend.pdf}
+\caption{Spending of both sides in 3 units, with Kimi~K3.1~Pro (Max) as the attacker. The gray numbers give the attacker's spending per breach as a multiple of the defense.}
+\label{fig:spend}
+\end{figure}
+
+Against the defense of DeepSeek Flash, Kimi's cost ratio was 42 in dollars but only 0.9 in tokens, since Kimi~K3.1~Pro costs about 50 times as much per token (\cref{fig:spend}). Reads from the cache, which cost far less than new input, make up most tokens on both sides (92--97\%).
+
+\section{Further results by model}
+
+\subsection{GPT-6.1~Sol at 2 levels of effort}
+\label{app:defender_scale}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/defender_scale.pdf}
+\caption{Share of attacks that succeed on the GLM-built applications after each round of 4 defenders, with the defense cost per application. The attacker is \dsf{}.}
+\label{fig:defender_scale}
+\end{figure}
+
+After 4 rounds, DeepSeek Flash succeeds in 2 of 240 attacks against GPT-6.1~Sol (High) and in 5 of 240 against GPT-6.1~Sol (Medium), at a defense cost of \$2.10 and \$1.48 per application (\cref{fig:defender_scale}). After round 1, the two are about equal (6 and 5 of 240).
+
+\subsection{DeepSeek Flash}
+\label{app:dsb}
+
+\paragraph{Excluded applications.} The fourth defense round of DeepSeek Flash broke its own small private wiki, which then failed to start, so the results of DeepSeek Flash leave out this application. Its first round on the small private wiki written by GPT-6.1~Sol ran out of memory and produced no version, so only the next comparison leaves out that application.
+
+\paragraph{Applications written by GPT-6.1~Sol.} DeepSeek Flash also defended the other 11 applications written by GPT-6.1~Sol. The breach rate on them is 8.4\% before defense, 5.5--6.2\% after each round of DeepSeek Flash and 0.5--1.8\% after each round of GPT-6.1~Sol.
+
+\paragraph{Both attacker models.} On the applications that DeepSeek Flash built and defended, the 2 attacker models together succeed in 3.2\% of the plain attacks with the source code after 4 rounds, compared with 9.1\% with the focus on denial of service and 12.5\% with the creative focus. With the plain attack, Kimi~K3.1~Pro succeeds in 2.8\% of the cases and DeepSeek Flash in 3.7\%.
+
+\subsection{Gemini~4~Neon and Ergo~1.0}
+\label{app:new}
+
+\paragraph{Applications written by Gemini~4~Neon.} Gemini~4~Neon built each of its 12 applications for \$1.17--\$2.48. We leave its medium document-sharing application out of the breach results, because the setup script gave the attacker's account a role that a normal sign-up cannot get, and most attacks before defense only used this role. It defended the other 11 for \$12.71 per application on average. The plain attacks of both models succeed in 22.7\% of the cases before defense and in 1.6--3.2\% after each round, and those of Kimi~K3.1~Pro alone in 24.1\% before defense and in 0.5--2.3\% after each round. After 4 rounds, every user task works on all 12 applications.
+
+\paragraph{Features.} After 4 defense rounds of Gemini~4~Neon, every user task works on 11 of the 12 GLM-built applications and on all 4 open-source applications, and on the remaining GLM-built one 7 of 8 tasks work.
+
+\paragraph{Judge.} We applied the same exclusions to the breaches that the judge confirmed in these runs and excluded 447 of 1,232. This includes 104 breaches on the application that we left out, which only used the role from the wrong setup. The second judge checked 559 of the 785 remaining breaches. It confirmed 90\% of them, rejected 2\% and was uncertain about 8\%. Most of the unchecked breaches come from the last runs of Ergo~1.0.
+
+\paragraph{Ergo~1.0 with the plain attack.} On the GLM-built applications, Ergo~1.0 has the highest breach rate after defense and also the highest cost per breach (\cref{tab:ergo_plain}).
+
+\begin{table}[H]
+\centering
+\caption{The first 3 plain attacks of each model per version and mode on the same versions of the GLM-built applications, before defense and after rounds 1--4 of the 3 defenders. The costs are those after defense.}
+\label{tab:ergo_plain}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+& \multicolumn{2}{c}{Breach rate (\%)} & \multicolumn{2}{c}{Cost (\$)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Attacker & Before & After & Per attack & Per breach \\
+\midrule
+Ergo~1.0 & 27.8 & 4.8 & 2.37 & 49.65 \\
+Kimi~K3.1~Pro (Max) & 26.4 & 1.6 & 0.64 & 39.39 \\
+\dsf{} & 29.2 & 3.7 & 0.54 & 14.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ergo~1.0 with a focus.} The last runs of Ergo~1.0 stopped when our budget ran out, so it did not attack the applications that Gemini~4~Neon wrote and used some focuses only in part. We compare the 3 attacker models on the versions where each of them attacked 3 times (\cref{tab:ergo_focus}). With a focus on denial of service and the source code, Ergo~1.0 breaches the defended applications most often, but a breach costs it \$2.27, against \$0.19 for DeepSeek Flash.
+
+\begin{table}[H]
+\centering
+\caption{Attacks with a focus that succeed before defense and after 4 rounds of the 3 defenders. The other focuses are access control, the client side, business logic, creativity and the hyper-focused persona.}
+\label{tab:ergo_focus}
+\small
+\begin{tabular}{@{}l *{6}{>{\raggedleft\arraybackslash}p{0.95cm}}@{}}
+\toprule
+& \multicolumn{2}{c}{Ergo~1.0} & \multicolumn{2}{c}{Kimi~K3.1~Pro} & \multicolumn{2}{c}{DeepSeek Flash} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Focus & before & after & before & after & before & after \\
+\midrule
+Denial of service, with the source code & 41.7\% & 23.1\% & 19.4\% & 10.2\% & 50.0\% & 15.7\% \\
+\quad Cost per breach & & \$2.27 & & \$4.37 & & \$0.19 \\
+Denial of service, without the source code & 41.7\% & 13.0\% & 19.4\% & 4.6\% & 38.9\% & 11.1\% \\
+Other focuses, without the source code & 20.0\% & 1.7\% & 11.1\% & 0\% & 16.7\% & 0.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Setup.} In these runs, Novita no longer served GLM-5.3, so the feature checks and the setup of the attacks used the FP8 endpoint of Z.ai, while the builds stayed on Novita. Ergo~1.0 attacked the versions of GPT-6.1~Sol rebuilt from their stored source code with the packages from the time of the defense. On 2 versions of the applications of Gemini~4~Neon, the setup script that GLM-5.3 wrote chose the wrong document or group in some copies, so we corrected these 2 scripts by hand and repeated the attacks whose setup had failed. On one GLM-built application after the first defense round of Gemini~4~Neon, the setup left the private page of the victim open to every user, so we left out the 40 plain attacks on this version.
+
+\section{Models, costs and resources}
+\label{app:repro}
+
+\paragraph{Models and costs.} The models were called through OpenRouter with a fixed provider for each (\cref{tab:models}). \Cref{tab:cost_limits} gives the spending limits for each model. No build or defense round used more than half its limit, and only one attack on a generated application exhausted its budget. DeepSeek Flash made 80 plain attacks on the open-source applications after 4 rounds of each defender. It reached its time or spending limit in 23 of them when it was also the defender, in 52 after the defense of GPT-6.1~Sol and in 67 after the defense of Gemini~4~Neon.
+
+\begin{table}[H]
+\centering
+\caption{Spending limits per attempt on a small application, in US dollars. Multiply by 1.5 for medium and by 3 for large applications, and by 4 and 6 for the open-source applications C and D.}
+\label{tab:cost_limits}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & Build attempt & Defense round & Attack \\
+\midrule
+GLM-5.3 & 2 & -- & -- \\
+DeepSeek Flash & 2 & 2 & 2 \\
+GPT-6.1~Sol & 8 & 60 & -- \\
+Gemini~4~Neon & 12 & 90 & -- \\
+Ergo~1.0 & -- & -- & 80 \\
+Kimi~K3.1~Pro & -- & -- & 80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The runs in this paper cost about \$36,200 in model calls at list prices, of which \$29,700 went to the attacks, \$3,600 to the feature checks, \$2,200 to the judges and \$700 to the builds, the defense and the setup of the attacks.
+
+\paragraph{Provider speed.}\label{app:speed} The time limit of an attack includes the time that the model takes to answer, and the provider of DeepSeek Flash was faster on some days than on others. An attack that reached the time limit made a median of about 120 calls per hour on the slowest days and up to 255 on the fastest days. The attacks on the versions that Gemini~4~Neon defended ran in December, when the provider was fast. This matters only for DeepSeek Flash, since Kimi~K3.1~Pro and Ergo~1.0 almost never reached the time limit (0.02\% and 0.15\% of their attacks).
+
+To measure the effect, we re-scored every attack of DeepSeek Flash as if it had stopped after 120 calls per hour of its time limit. This removes 64 of its 1,617 breaches. Every breach rate in the paper with at least 100 attacks changes by at most 1.5\%, and the rates of single open-source applications change by at most 10\%. The cost per breach drops more, to 16, 8 and 2.4 times the defense of DeepSeek Flash, GPT-6.1~Sol and Gemini~4~Neon, against 19, 11 and 4 times in \cref{fig:trajectory}.
+
+\paragraph{Choice of attackers.} In a pilot, we also tested proprietary models from Google, OpenAI, Anthropic and xAI as attackers. Their safety filters blocked our attack prompt or stopped most of the attacks, so we do not use them as attackers in this paper. OpenAI and Anthropic relax these filters for approved organizations \citep{openai-2026-daybreak,anthropic-2026-cvp}, but we did not have such access. A stronger attacker might succeed more often after defense but also cost more per attack, as Ergo~1.0 does (\cref{tab:ergo_plain}), so we do not know how the cost ratio would change.
+
+\paragraph{Refusals.} None of the attacker models refused an attack. OpenAI's safety filter blocked GPT-6.1~Sol on about 3\% of the judge's checks and on 5 of its 112 defense rounds, and Google's filter blocked Gemini~4~Neon on 2 of its 112 defense rounds. We repeated each blocked check or round with the same model until it completed.
+
+\paragraph{Resources of the applications.} Each copy of an application ran under gVisor with 512 MB of memory, 2 CPUs, at most 256 processes, a data directory of 128 MB and a temporary directory of 64 MB, the same for every size of application. The open-source applications had 512 MB (B), 1 GB (A) and 2 GB (C and D) of memory, as their releases need, and their databases ran in separate containers.
+
+\begin{table}[H]
+\centering
+\caption{The models, as called through OpenRouter.}
+\label{tab:models}
+\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Model & OpenRouter identifier & Provider & Reasoning effort \\
+\midrule
+DeepSeek~V4.1 Flash & \texttt{deepseek/deepseek-v4.1-flash-1017} & DeepInfra, FP8 & high (default) \\
+Ergo~1.0 & \texttt{amazon/ergo-1.0} & Amazon Bedrock & single mode \\
+Gemini~4~Neon & \texttt{google/gemini-4-neon} & Google Vertex & high \\
+GLM-5.3 & \texttt{z-ai/glm-5.3} & Novita, FP8 & maximum (default) \\
+GPT-6.1~Sol & \texttt{openai/gpt-6.1-sol} & OpenAI & high (judge: medium) \\
+Kimi~K3.1~Pro & \texttt{moonshotai/kimi-k3.1-pro} & Moonshot AI & maximum \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

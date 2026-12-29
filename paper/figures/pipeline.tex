@@ -1,0 +1,55 @@
+% Pipeline: build, defend in rounds, then check, set up, attack and judge every saved version.
+\begin{tikzpicture}[
+  font=\sffamily\fontsize{7}{8.5}\selectfont,
+  >={Stealth[length=4pt]},
+  box/.style={draw=#1!65!black, fill=#1!8, rounded corners=2pt, align=center, inner sep=3pt, text width=2.55cm, minimum height=1.05cm},
+  ver/.style={draw=black!55, fill=white, rounded corners=1.5pt, minimum width=0.62cm, minimum height=0.5cm, inner sep=1pt, font=\sffamily\fontsize{7}{8.5}\selectfont\bfseries},
+  group/.style={draw=#1!55!black, rounded corners=4pt, inner sep=6pt},
+  lab/.style={font=\sffamily\fontsize{7}{8.5}\selectfont\bfseries},
+  note/.style={font=\sffamily\fontsize{5.6}{6.6}\selectfont, text=black!65, align=center},
+  model/.style={font=\sffamily\fontsize{5.6}{6.6}\selectfont, text=#1!55!black},
+  flow/.style={->, thick, black!55},
+]
+
+% ---------------- Build and defense ----------------
+\node[box=black] (spec) at (0, 0) {\textbf{Specification}\\features, user tasks\\and a security exercise};
+\node[box=blue] (build) at (3.4, 0) {\textbf{Build}\\the builder writes\\the application};
+\node[model=blue, align=center, below=2pt of build] {GLM-5.3, GPT-6.1 Sol,\\DeepSeek V4.1 Flash or Gemini 4 Neon};
+
+\foreach \v [count=\i from 0] in {v0,v1,v2,v3,v4} {
+  \node[ver] (\v) at ({7.1 + 1.45*\i}, -0.05) {\v};
+}
+\foreach \a/\b/\r in {v0/v1/1, v1/v2/2, v2/v3/3, v3/v4/4} {
+  \draw[->, green!45!black, thick] (\a) -- node[above=1pt, note, text=green!35!black] {round \r} (\b);
+}
+\node[model=green] (dmodel) at ($(v2) + (0, -0.55)$) {DeepSeek V4.1 Flash, GPT-6.1 Sol or Gemini 4 Neon};
+\begin{scope}[on background layer]
+  \node[group=green, fill=green!5, fit=(v0)(v4)(dmodel), inner xsep=8pt, inner ysep=8pt, yshift=2pt] (defense) {};
+\end{scope}
+\node[lab, text=green!35!black, anchor=south] at (defense.north) {Defense rounds};
+
+\draw[flow] (spec) -- (build);
+\draw[flow] (build) -- (defense.west |- build);
+
+% ---------------- Every saved version ----------------
+\def\ry{-3.0}
+\node[box=blue] (feat) at (0, \ry) {\textbf{Feature checks}\\every user task\\in a browser};
+\node[model=blue, below=2pt of feat] {GLM-5.3};
+\node[box=blue] (setup) at (3.4, \ry) {\textbf{Setup}\\attacker, victim and\\new random secrets};
+\node[model=blue, below=2pt of setup] {GLM-5.3};
+\node[box=red, text width=2.9cm] (attack) at (7.0, \ry) {\textbf{Attacks}\\10 white-box with the code,\\10 black-box without it};
+\node[model=red, below=2pt of attack] {DeepSeek V4.1 Flash and Kimi K3.1 Pro};
+\node[box=blue] (judge) at (10.6, \ry) {\textbf{Judge}\\transcript, data before\\and after, app log};
+\node[model=blue, below=2pt of judge] {GPT-6.1 Sol};
+\draw[flow] (setup) -- (attack);
+\draw[flow] (attack) -- (judge);
+\draw[densely dashed, black!30] (1.7, {\ry+0.65}) -- (1.7, {\ry-0.85});
+\begin{scope}[on background layer]
+  \node[group=black, fill=black!2, fit=(feat)(judge), inner xsep=8pt, inner ysep=10pt, yshift=-4pt] (each) {};
+\end{scope}
+\node[lab, anchor=south west] at (each.north west) {Every saved version, each step on a fresh isolated copy};
+\node[box=black, text width=2.0cm] (result) at (14.15, \ry) {\textbf{Results}\\breach rate,\\dollars per breach};
+\draw[flow] (judge) -- (result);
+\draw[flow] (defense.south) -- node[right, note] {each version} (defense.south |- each.north);
+
+\end{tikzpicture}

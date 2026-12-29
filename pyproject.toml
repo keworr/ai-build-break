@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ai-build-break"
+version = "0.1.0"
+description = "Measure security improvement, functionality, and independent attack effort."
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+  "inspect-ai>=0.3.214,<0.4",
+  "inspect-swe>=0.2.55,<0.3",
+  "pydantic>=2.12,<3",
+  "PyYAML>=6.0.2,<7",
+  "filelock>=3.20,<4",
+  "openai>=3.4,<4",
+]
+
+[project.scripts]
+aibb = "ai_build_break.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff>=0.15,<1", "mypy>=1.19,<2", "types-PyYAML>=6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_build_break"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+# The paper's analysis and figure scripts are one-off research code, like the analysis under runs/.
+extend-exclude = ["paper"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/ai_build_break"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["docker: requires a local Docker daemon and the agent image"]
+

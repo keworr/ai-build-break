@@ -1,0 +1,9 @@
+{
+  "name": "aibb-harnesses",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@openai/codex": "0.160.0",
+    "opencode-ai": "1.19.0"
+  }
+}

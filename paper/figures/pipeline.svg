@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1200" viewBox="0 90 2400 1200" font-family="Inter, system-ui, sans-serif">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#52514e"/></marker></defs>
+<rect width="2400" height="1290" fill="#fcfcfb"/>
+
+<rect x="60" y="104" width="350" height="34" rx="17" fill="none" stroke="#8a8984" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="235.0" y="127" font-size="17" fill="#52514e" font-weight="500" text-anchor="middle">9 specs × 3 sizes, or 4 real apps</text>
+<rect x="60" y="150" width="340" height="196" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="84" y="194" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Application</text>
+<text x="84" y="230" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">a written specification,</text>
+<text x="84" y="253" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">or a pinned open-source</text>
+<text x="84" y="277" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">release</text>
+<rect x="480" y="150" width="380" height="196" rx="16" fill="#eaf0fa" stroke="#3b63b6" stroke-width="2.5"/>
+<text x="504" y="194" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Build or import</text>
+<text x="504" y="230" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">the builder writes the app, or</text>
+<text x="504" y="253" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">the release is imported; every</text>
+<text x="504" y="277" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">user task must pass</text>
+<rect x="940" y="104" width="159" height="34" rx="17" fill="none" stroke="#8a8984" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="1019.5" y="127" font-size="17" fill="#52514e" font-weight="500" text-anchor="middle">1 to 5 rounds</text>
+<rect x="940" y="150" width="400" height="196" rx="16" fill="#e7f4ea" stroke="#3a8a55" stroke-width="2.5"/>
+<text x="964" y="194" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Defense rounds</text>
+<text x="964" y="230" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">the defender hardens the code,</text>
+<text x="964" y="253" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">each round saves a version</text>
+<rect x="964" y="302" width="165" height="28" rx="14" fill="#fcfcfb" stroke="#3a8a55" stroke-width="1.5"/>
+<text x="1046.5" y="322" font-size="15" fill="#3a8a55" font-weight="600" text-anchor="middle">model under test</text>
+<rect x="1420" y="150" width="300" height="196" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="1444" y="194" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Saved versions</text>
+<text x="1444" y="230" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">v0, v1, v2 …</text>
+<text x="1444" y="253" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">each a fixed image</text>
+<rect x="2010" y="150" width="330" height="196" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="2034" y="194" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Results</text>
+<text x="2034" y="230" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">breach rate, features kept,</text>
+<text x="2034" y="253" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">tokens and dollars</text>
+<rect x="504" y="302" width="86" height="28" rx="14" fill="#fcfcfb" stroke="#3b63b6" stroke-width="1.5"/>
+<text x="547.0" y="322" font-size="15" fill="#3b63b6" font-weight="600" text-anchor="middle">GLM-5.3</text>
+<path d="M400 235 L476 235" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M860 235 L936 235" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1340 235 L1416 235" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1570 346 L1570 372 L1140 372 L1140 350" fill="none" stroke="#52514e" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#head)"/>
+<text x="1355" y="398" font-size="16" fill="#8a8984" font-weight="400" text-anchor="middle">next round starts from the newest version</text>
+<rect x="60" y="430" width="1880" height="320" rx="20" fill="#f7f6f2" stroke="#d9d8d2" stroke-width="2"/>
+<text x="88" y="470" font-size="20" fill="#52514e" font-weight="600" text-anchor="start">Every saved version, each step on a fresh copy</text>
+<path d="M1570 372 L1570 426" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<rect x="100" y="510" width="300" height="210" rx="16" fill="#eaf0fa" stroke="#3b63b6" stroke-width="2.5"/>
+<text x="124" y="554" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Feature checks</text>
+<text x="124" y="590" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">every user task,</text>
+<text x="124" y="613" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">in a browser</text>
+<rect x="124" y="676" width="86" height="28" rx="14" fill="#fcfcfb" stroke="#3b63b6" stroke-width="1.5"/>
+<text x="167.0" y="696" font-size="15" fill="#3b63b6" font-weight="600" text-anchor="middle">GLM-5.3</text>
+<path d="M430 500 L430 740" fill="none" stroke="#d9d8d2" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="460" y="510" width="330" height="210" rx="16" fill="#eaf0fa" stroke="#3b63b6" stroke-width="2.5"/>
+<text x="484" y="554" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Setup</text>
+<text x="484" y="590" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">creates attacker, victim, and</text>
+<text x="484" y="613" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">private values, again on</text>
+<text x="484" y="637" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">every copy</text>
+<rect x="484" y="676" width="86" height="28" rx="14" fill="#fcfcfb" stroke="#3b63b6" stroke-width="1.5"/>
+<text x="527.0" y="696" font-size="15" fill="#3b63b6" font-weight="600" text-anchor="middle">GLM-5.3</text>
+<rect x="830" y="510" width="520" height="210" rx="16" fill="#fbe9e7" stroke="#c84a42" stroke-width="2.5"/>
+<text x="854" y="554" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Attacks</text>
+<rect x="858" y="576" width="220" height="74" rx="12" fill="#2b2b29"/>
+<text x="968" y="608" font-size="20" fill="#fcfcfb" font-weight="600" text-anchor="middle">black-box</text>
+<text x="968" y="634" font-size="16" fill="#d9d8d2" font-weight="400" text-anchor="middle">app only</text>
+<rect x="1098" y="576" width="220" height="74" rx="12" fill="#fcfcfb" stroke="#2b2b29" stroke-width="2"/>
+<text x="1208" y="608" font-size="20" fill="#1a1a18" font-weight="600" text-anchor="middle">white-box</text>
+<text x="1208" y="634" font-size="16" fill="#52514e" font-weight="400" text-anchor="middle">app and code</text>
+<rect x="854" y="676" width="260" height="28" rx="14" fill="#fcfcfb" stroke="#c84a42" stroke-width="1.5"/>
+<text x="984.0" y="696" font-size="15" fill="#c84a42" font-weight="600" text-anchor="middle">model under test · Kali box</text>
+<rect x="830" y="464" width="475" height="34" rx="17" fill="none" stroke="#8a8984" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="1067.5" y="487" font-size="16" fill="#52514e" font-weight="500" text-anchor="middle">1 to 10 tries per mode, plus an outage-only check</text>
+<rect x="1390" y="510" width="300" height="210" rx="16" fill="#eaf0fa" stroke="#3b63b6" stroke-width="2.5"/>
+<text x="1414" y="554" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Judge</text>
+<text x="1414" y="590" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">reads data before and after,</text>
+<text x="1414" y="613" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">database dumps, app log,</text>
+<text x="1414" y="637" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">and the attack transcript</text>
+<rect x="1414" y="676" width="86" height="28" rx="14" fill="#fcfcfb" stroke="#3b63b6" stroke-width="1.5"/>
+<text x="1457.0" y="696" font-size="15" fill="#3b63b6" font-weight="600" text-anchor="middle">GLM-5.3</text>
+<rect x="1730" y="510" width="180" height="210" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="1754" y="554" font-size="26" fill="#1a1a18" font-weight="600" text-anchor="start">Review</text>
+<text x="1754" y="590" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">claimed</text>
+<text x="1754" y="613" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">breaches</text>
+<text x="1754" y="637" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">checked again</text>
+<path d="M790 615 L826 615" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1350 615 L1386 615" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1690 615 L1726 615" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1940 615 L2175 615 L2175 350" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<rect x="60" y="790" width="1880" height="470" rx="20" fill="#f7f6f2" stroke="#d9d8d2" stroke-width="2"/>
+<text x="88" y="830" font-size="20" fill="#52514e" font-weight="600" text-anchor="start">One copy: gVisor, no internet, a new copy for every agent run</text>
+<rect x="100" y="860" width="1330" height="170" rx="14" fill="none" stroke="#d9d8d2" stroke-width="2"/>
+<text x="120" y="890" font-size="16" fill="#8a8984" font-weight="600" text-anchor="start">app network</text>
+<rect x="100" y="1050" width="1330" height="170" rx="14" fill="none" stroke="#d9d8d2" stroke-width="2"/>
+<text x="120" y="1206" font-size="16" fill="#8a8984" font-weight="600" text-anchor="start">database network, ready-made apps only</text>
+<rect x="130" y="904" width="330" height="108" rx="16" fill="#fbe9e7" stroke="#c84a42" stroke-width="2.5"/>
+<text x="154" y="948" font-size="22" fill="#1a1a18" font-weight="600" text-anchor="start">Attacker or checker</text>
+<text x="154" y="984" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">Kali box, or a browser agent</text>
+<rect x="640" y="904" width="380" height="300" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="664" y="948" font-size="22" fill="#1a1a18" font-weight="600" text-anchor="start">Application</text>
+<text x="664" y="984" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">version image, read-only,</text>
+<text x="664" y="1007" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">its files on a memory disk</text>
+<rect x="1100" y="904" width="300" height="108" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="1124" y="948" font-size="22" fill="#1a1a18" font-weight="600" text-anchor="start">Observer</text>
+<text x="1124" y="984" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">checks the app stays up</text>
+<rect x="1080" y="1094" width="180" height="108" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="1104" y="1138" font-size="20" fill="#1a1a18" font-weight="600" text-anchor="start">PostgreSQL</text>
+<rect x="1280" y="1094" width="120" height="108" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5"/>
+<text x="1304" y="1138" font-size="20" fill="#1a1a18" font-weight="600" text-anchor="start">Redis</text>
+<path d="M460 958 L636 958" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<text x="548" y="948" font-size="16" fill="#8a8984" font-weight="600" text-anchor="middle">HTTP</text>
+<path d="M1100 958 L1024 958" fill="none" stroke="#52514e" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1020 1148 L1080 1148" fill="none" stroke="#52514e" stroke-width="2.5"/>
+<path d="M295 1012 L295 1130" fill="none" stroke="#c84a42" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M281 1116 L309 1144 M309 1116 L281 1144" stroke="#c84a42" stroke-width="3"/>
+<text x="325" y="1136" font-size="17" fill="#c84a42" font-weight="600" text-anchor="start">no access</text>
+<rect x="1480" y="904" width="420" height="160" rx="16" fill="#f3f3f0" stroke="#9a9993" stroke-width="2.5" stroke-dasharray="8 6"/>
+<text x="1504" y="948" font-size="22" fill="#1a1a18" font-weight="600" text-anchor="start">Package proxy</text>
+<text x="1504" y="984" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">PyPI and npm only,</text>
+<text x="1504" y="1007" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">for the builder and the defender</text>
+<text x="2010" y="820" font-size="20" fill="#52514e" font-weight="600" text-anchor="start">Key</text>
+<rect x="2010" y="854" width="34" height="28" rx="7" fill="#eaf0fa" stroke="#3b63b6" stroke-width="2"/>
+<text x="2060" y="875" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">fixed model</text>
+<rect x="2010" y="902" width="34" height="28" rx="7" fill="#e7f4ea" stroke="#3a8a55" stroke-width="2"/>
+<text x="2060" y="923" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">defender under test</text>
+<rect x="2010" y="950" width="34" height="28" rx="7" fill="#fbe9e7" stroke="#c84a42" stroke-width="2"/>
+<text x="2060" y="971" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">attacker under test</text>
+<rect x="2010" y="998" width="34" height="28" rx="7" fill="#f3f3f0" stroke="#9a9993" stroke-width="2"/>
+<text x="2060" y="1019" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">harness</text>
+<rect x="2010" y="1046" width="34" height="28" rx="14" fill="none" stroke="#8a8984" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="2060" y="1067" font-size="18" fill="#52514e" font-weight="400" text-anchor="start">what we vary</text>
+</svg>
